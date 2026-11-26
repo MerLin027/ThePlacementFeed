@@ -200,8 +200,9 @@ const AdminApplicants = () => {
   const handleExport = async () => {
     setIsExporting(true);
     try {
+      // Ticked applicants only, when any are ticked; otherwise everyone the filters show
       const res = await api.get(`/api/admin/drives/${driveId}/applicants/export`, {
-        params,
+        params: selected.size > 0 ? { ids: [...selected].join(','), sort: params.sort } : params,
         responseType: 'blob',
       });
       const url = URL.createObjectURL(res.data);
@@ -213,7 +214,7 @@ const AdminApplicants = () => {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success('Export downloaded');
+      toast.success(selected.size > 0 ? `Exported ${selected.size} selected applicant${selected.size === 1 ? '' : 's'}` : 'Export downloaded');
     } catch (err) {
       // Blob error bodies need parsing before the message can be shown
       let message = 'Could not export applicants.';
@@ -337,7 +338,9 @@ const AdminApplicants = () => {
             >
               <span className={`material-symbols-outlined text-[18px] ${isExporting ? 'motion-safe:animate-bounce' : ''}`} aria-hidden="true">download</span>
               {/* Icon only on phones, so the toolbar stays on one row */}
-              <span className="sr-only sm:not-sr-only">{isExporting ? 'Exporting…' : 'Export to Excel'}</span>
+              <span className="sr-only sm:not-sr-only">
+                {isExporting ? 'Exporting…' : selected.size > 0 ? `Export ${selected.size} selected` : 'Export to Excel'}
+              </span>
             </button>
           }
           // Status is filtered with the pipeline chips above

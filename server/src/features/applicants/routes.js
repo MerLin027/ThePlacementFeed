@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const express = require('express');
 const Application = require('../../models/Application');
 const Placement = require('../../models/Placement');
@@ -7,6 +8,7 @@ const { mongoIdParam, validate } = require('../../middleware/validate');
 const { fail } = require('../../lib/http');
 const {
   applicantFilterRules,
+  applicantExportRules,
   applicantListRules,
   applicantUpdateRules,
   applicantBulkStatusRules,
@@ -128,10 +130,16 @@ router.get('/insights', readLimiter, async (req, res, next) => {
 });
 
 // GET /export — xlsx of the filtered list
-router.get('/export', exportLimiter, applicantFilterRules, validate, async (req, res, next) => {
+router.get('/export', exportLimiter, applicantExportRules, validate, async (req, res, next) => {
   try {
     const drive = await loadDrive(req.params.driveId);
     if (!drive) return driveNotFound(res);
+
+    // Selected applicants only (always within this drive), or everyone the filters match
+    const selectedIds = req.query.ids ? [...new Set(req.query.ids.split(','))] : null;
+    const filter = selectedIds
+      ? { driveId: drive._id, _id: { $in: selectedIds.map((id) => new mongoose.Types.ObjectId(id)) } }
+      : buildFilter(drive, req.query);
 
     await record(req, 'applicants.export', {
       target: { type: 'drive', id: drive._id },
@@ -149,10 +157,12 @@ router.get('/export', exportLimiter, applicantFilterRules, validate, async (req,
         account: req.query.account,
         answers: req.query.answers,
         search: req.query.search ? true : undefined,
+        // How many were picked by hand, not which
+        selected: selectedIds ? selectedIds.length : undefined,
       },
     });
 
-    const { file, filename } = await buildApplicantExport(drive, buildFilter(drive, req.query), req.query.sort);
+    const { file, filename } = await buildApplicantExport(drive, filter, req.query.sort);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Cache-Control', 'no-store');

@@ -27,6 +27,23 @@ const applicantFilterRules = [
 
 const applicantListRules = [...applicantFilterRules, ...paginationRules];
 
+// The selected applicants only: ids=a,b,c (application ids, at most a page's worth). Without it, the
+// export follows the filters.
+const MAX_EXPORT_IDS = 100;
+const applicantExportRules = [
+  ...applicantFilterRules,
+  query('ids')
+    .optional()
+    .isString()
+    .withMessage('ids must be a comma-separated list')
+    .bail()
+    .custom((value) => {
+      const ids = value.split(',');
+      return ids.length <= MAX_EXPORT_IDS && ids.every((id) => /^[a-f0-9]{24}$/i.test(id));
+    })
+    .withMessage(`ids must be up to ${MAX_EXPORT_IDS} applicant ids`),
+];
+
 const applicantUpdateRules = [
   body('status').optional().isIn(APPLICATION_STATUSES).withMessage('Unknown status'),
   body('adminNote')
@@ -57,6 +74,7 @@ const applicantBulkDeleteRules = selectedApplicantsRule;
 module.exports = {
   applicantFilterRules,
   applicantListRules,
+  applicantExportRules,
   applicantUpdateRules,
   applicantBulkStatusRules,
   applicantBulkDeleteRules,

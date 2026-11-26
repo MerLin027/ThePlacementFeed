@@ -64,6 +64,38 @@ const call = async (method, url, { body, cookie } = {}) => {
     const { POLICIES } = require(path.join(SERVER, 'src/middleware/rateLimit'));
     ok(POLICIES.login.limit >= 600 && POLICIES.studentSignup.limit >= 300, 'a campus can sign in and sign up from one address', JSON.stringify([POLICIES.login.limit, POLICIES.studentSignup.limit]));
     ok(POLICIES.loginAccount.limit === 5 && POLICIES.loginAccount.skipSuccessfulRequests, 'password guessing is still limited to 5 failures per address and identifier');
+
+    console.log('# Export follows the selection');
+    const ExcelJS = require('exceljs');
+    const Placement = require(path.join(SERVER, 'src/models/Placement'));
+    const Application = require(path.join(SERVER, 'src/models/Application'));
+    const admin = (await call('POST', '/api/auth/login', { body: { identifier: 'testadmin', password: 'testadminpass' } })).cookie;
+    const [d1, d2] = await Placement.insertMany([1, 2].map((n) => ({ company: `${TAG} Export ${n}`, role: 'Eng', type: 'Full-Time', ctc: 5, applicationMode: 'in_app' })));
+    const studs = await Student.find({ email: new RegExp(`^${TAG}`) }).lean();
+    const snap = (s) => ({ firstName: 'Exp', lastName: s.email.slice(0, 12), email: s.email, rollNumber: s.rollNumber });
+    const apps1 = await Application.insertMany(studs.map((s) => ({ driveId: d1._id, studentId: s._id, consentGiven: true, snapshot: snap(s) })));
+    const [other] = await Application.insertMany([{ driveId: d2._id, studentId: studs[0]._id, consentGiven: true, snapshot: snap(studs[0]) }]);
+    const exportRows = async (query) => {
+      const res = await fetch(`${API}/api/admin/drives/${d1._id}/applicants/export${query}`, { headers: { Origin: ORIGIN, Cookie: admin } });
+      if (res.status !== 200) return { status: res.status };
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(Buffer.from(await res.arrayBuffer()));
+      return { status: 200, rows: wb.getWorksheet('Applicants').actualRowCount - 1 };
+    };
+    let x = await exportRows('');
+    ok(x.status === 200 && x.rows === apps1.length, `nothing selected: every applicant (${x.rows} of ${apps1.length})`);
+    x = await exportRows(`?ids=${apps1[0]._id}`);
+    ok(x.status === 200 && x.rows === 1, `one selected: only that applicant (${x.rows})`);
+    x = await exportRows(`?ids=${other._id}`);
+    ok(x.status === 200 && x.rows === 0, "another drive's applicant is never exported from this drive");
+    x = await exportRows(`?ids=not-an-id`);
+    const tooMany = Array.from({ length: 101 }, () => new mongoose.Types.ObjectId().toString()).join(',');
+    const y = await exportRows(`?ids=${tooMany}`);
+    ok(x.status === 400 && y.status === 400, 'malformed or more than 100 ids are refused');
+    const events = await mongoose.connection.collection('audit_events').find({ action: 'applicants.export', 'target.id': d1._id }).toArray();
+    ok(events.some((e) => e.details?.selected === 1) && !JSON.stringify(events).includes(String(apps1[0]._id)), 'the audit records how many were selected, not which');
+    await Application.deleteMany({ driveId: { $in: [d1._id, d2._id] } });
+    await Placement.deleteMany({ _id: { $in: [d1._id, d2._id] } });
   } finally {
     const studs = await Student.find({ email: new RegExp(`^${TAG}`) }).select('_id').lean();
     await Session.deleteMany({ accountId: { $in: studs.map((x) => x._id) } });

@@ -108,7 +108,7 @@ Rate limits are per 15 minutes (src/middleware/rateLimit.js). A campus shares on
 | DELETE | /api/admin/drives/:id | drives | driveWrite | drive.delete |
 | GET | /api/admin/drives/:id/applicants | applicants | applicantsRead 300 | — |
 | GET | /api/admin/drives/:id/applicants/insights | applicants | applicantsRead | — |
-| GET | /api/admin/drives/:id/applicants/export | applicants | applicantsExport 5 | applicants.export (filters used, free text as "used" only) |
+| GET | /api/admin/drives/:id/applicants/export | applicants. `ids=a,b,c` (up to 100 of this drive's application ids) exports only those; otherwise everyone the filters match | applicantsExport 5 | applicants.export (filters used, free text as "used" only) |
 | PATCH | /api/admin/drives/:id/applicants/bulk-status | applicants | applicantsWrite 200 | applicants.bulkStatus |
 | POST | /api/admin/drives/:id/applicants/bulk-delete | applicants | applicantsWrite | applicants.delete |
 | PATCH | /api/admin/drives/:id/applicants/:appId | applicants | applicantsWrite | applicant.update |
