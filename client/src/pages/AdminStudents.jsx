@@ -216,8 +216,9 @@ const AdminStudents = () => {
     ],
   } : null;
 
+  // Wider than other pages, so the whole table fits without scrolling sideways
   return (
-    <div className="max-w-container-max mx-auto px-sm md:px-lg py-md md:py-xl">
+    <div className="max-w-[1440px] mx-auto px-sm md:px-lg py-md md:py-xl">
       {/* Header */}
       <div className="mb-md">
         <h1 className="font-display-lg text-display-lg text-on-surface">Students</h1>
@@ -271,12 +272,12 @@ const AdminStudents = () => {
             <thead>
               <tr className="bg-surface-container-low border-b border-outline-variant">
                 <th className={`${thClass} text-left!`}>Student</th>
-                <th className={`${thClass} hidden md:table-cell`}>Email</th>
+                <th className={`${thClass} hidden lg:table-cell`}>Email</th>
                 <th className={`${thClass} hidden sm:table-cell`}>Branch</th>
                 <th className={`${thClass} hidden md:table-cell`}>Institute</th>
-                <th className={`${thClass} hidden lg:table-cell`}>Grad year</th>
-                <th className={`${thClass} hidden lg:table-cell`}>Applications</th>
-                <th className={`${thClass} hidden lg:table-cell`}>Joined</th>
+                <th className={`${thClass} hidden xl:table-cell`}>Grad year</th>
+                <th className={`${thClass} hidden xl:table-cell`}>Applications</th>
+                <th className={`${thClass} hidden xl:table-cell`}>Joined</th>
                 <th className={thClass}>Actions</th>
               </tr>
             </thead>
@@ -297,7 +298,7 @@ const AdminStudents = () => {
                         {`${s.firstName} ${s.lastName}`.trim() || <span className="text-on-surface-variant italic font-normal">Name not added yet</span>}
                       </p>
                       <p className="font-body-sm text-body-sm text-on-surface-variant">{s.rollNumber}</p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant md:hidden break-all">{s.email}</p>
+                      <p className="font-body-sm text-body-sm text-on-surface-variant lg:hidden break-all">{s.email}</p>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {!s.profileComplete && (
                           <span className="inline-flex items-center px-2 py-[2px] rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Profile incomplete</span>
@@ -313,22 +314,24 @@ const AdminStudents = () => {
                         </span>
                       )}
                     </td>
-                    <td className="px-sm py-xs hidden md:table-cell text-center font-body-md text-body-md text-on-surface">
+                    <td className="px-sm py-xs hidden lg:table-cell text-center font-body-md text-body-md text-on-surface">
                       {/* Long emails end in "…"; the full address shows on hover */}
                       <span className="block max-w-[15rem] mx-auto truncate" title={s.email}>{s.email}</span>
                     </td>
                     <td className="px-sm py-xs hidden sm:table-cell text-center font-body-md text-body-md text-on-surface">
                       {/* Long branch names stay on one line; the full name shows on hover */}
-                      <span className="block max-w-[14rem] mx-auto truncate" title={s.branch ? branchLabel(s.branch) : undefined}>
+                      <span className="block max-w-[12rem] mx-auto truncate" title={s.branch ? branchLabel(s.branch) : undefined}>
                         {s.branch ? branchLabel(s.branch) : '—'}
                       </span>
                     </td>
-                    <td className="px-sm py-xs hidden md:table-cell text-center font-body-md text-body-md text-on-surface whitespace-nowrap">
-                      {s.institute ? s.institute.name : <span className="text-on-surface-variant italic">Not chosen yet</span>}
+                    <td className="px-sm py-xs hidden md:table-cell text-center font-body-md text-body-md text-on-surface">
+                      <span className="block max-w-[10rem] mx-auto truncate" title={s.institute?.name}>
+                        {s.institute ? s.institute.name : <span className="text-on-surface-variant italic">Not chosen yet</span>}
+                      </span>
                     </td>
-                    <td className="px-sm py-xs hidden lg:table-cell text-center font-body-md text-body-md text-on-surface tabular-nums">{s.graduationYear ?? '—'}</td>
-                    <td className="px-sm py-xs hidden lg:table-cell text-center font-body-md text-body-md text-on-surface tabular-nums">{s.applications ?? 0}</td>
-                    <td className="px-sm py-xs hidden lg:table-cell text-center font-body-md text-body-md text-on-surface whitespace-nowrap tabular-nums">{formatDate(s.createdAt)}</td>
+                    <td className="px-sm py-xs hidden xl:table-cell text-center font-body-md text-body-md text-on-surface tabular-nums">{s.graduationYear ?? '—'}</td>
+                    <td className="px-sm py-xs hidden xl:table-cell text-center font-body-md text-body-md text-on-surface tabular-nums">{s.applications ?? 0}</td>
+                    <td className="px-sm py-xs hidden xl:table-cell text-center font-body-md text-body-md text-on-surface whitespace-nowrap tabular-nums">{formatDate(s.createdAt)}</td>
                     <td className="px-sm py-xs">
                       <div className="flex items-center justify-center gap-1">
                         <IconAction
